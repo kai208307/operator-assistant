@@ -1,0 +1,45 @@
+[project]
+name = "api"
+version = "0.1.0"
+requires-python = ">=3.12"
+# 依赖，通过uv sync进行下载
+dependencies = [
+  "alembic",
+  "celery[redis]",
+  "cryptography",
+  "fastapi",
+  "httpx",
+  "langgraph",
+  "langgraph-checkpoint-postgres",
+  "opentelemetry-api",
+  "opentelemetry-exporter-otlp-proto-http",
+  "opentelemetry-sdk",
+  "psycopg[binary,pool]",
+  "pydantic-settings",
+  "pymysql",
+  "python-multipart",
+  "sqlalchemy",
+  "uvicorn[standard]",
+]
+# 额外的依赖，uv sync 不会下载这些额外的依赖，需要在命令上额外加
+# uv sync --extra dev --index-url https://pypi.tuna.tsinghua.edu.cn/simple(清华源，网络较差时)
+[project.optional-dependencies]
+dev = [
+  "pytest",
+  "ruff",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+# 阿里云镜像源，为避免每次命令中都需要加镜像源地址，故在这里固定配置，直接执行uv sync --extra dev即可
+[[tool.uv.index]]
+url = "https://mirrors.aliyun.com/pypi/simple/"
+default = true
+
+# 安装完依赖后，可以通过python -c "import psycopg, cryptography, uvloop, httptools, watchfiles, pydantic_core; print('ok')"
+# 命令来测试下是否安装成功，返回ok表示成功
