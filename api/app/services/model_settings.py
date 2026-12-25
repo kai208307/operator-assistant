@@ -6,11 +6,10 @@
             如果数据库未读取到数据，则读取配置文件内的数据并使用
 """
 
-from operator import iadd
-from select import select
 from types import SimpleNamespace
 from typing import Any
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
@@ -27,7 +26,7 @@ def _rows_from_session(db: Session | None = None) -> dict[ModelTarget, ModelProv
     :return:
     """
     # sql语句读取数据库model_provider_settings表的所有数据
-    rows: list[ModelProviderSetting] = db.scalars(ModelProviderSetting).all()
+    rows: list[ModelProviderSetting] = db.scalars(select(ModelProviderSetting)).all()
     return {row.target: row for row in rows}
 
 
@@ -171,9 +170,9 @@ def _mask_secret(llm_api_key: str | None) -> str:
     if len(llm_api_key) <= 6:
         return "*" * len(llm_api_key)
     elif len(llm_api_key) <= 16:
-        return llm_api_key[:3] + "*" * (len(llm_api_key) - 6) + llm_api_key[-3:]
+        return llm_api_key[:3] + "******" + llm_api_key[-3:]
     else:
-        return llm_api_key[:7] + "*" * (len(llm_api_key) - 13) + llm_api_key[-6:]
+        return llm_api_key[:7] + "*******" + llm_api_key[-6:]
 
 
 # 1. 返回大模型配置数据，显示使用，api-key脱敏
