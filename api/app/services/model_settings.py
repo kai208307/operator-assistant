@@ -37,11 +37,11 @@ def _read_rows(db: Session | None = None) -> dict[ModelTarget, ModelProviderSett
     :param db: 数据库
     :return: 大模型配置
     """
-    if not db:  # 不为空
-        # 读取数据库配置，sql语句查询
+    if db:
+        # 传入了 db，直接读取数据库配置
         return _rows_from_session(db)
 
-    # 数据库为空，创建数据库
+    # 未传入 db，创建数据库会话读取
     try:
         with SessionLocal() as session:
             return _rows_from_session(session)

@@ -106,3 +106,13 @@ def create_json_chat_completion(
     parsed_content = json.loads(content)
     # 元组： content内容  ,llm调用后原始数据
     return parsed_content, response_json
+
+# 测试
+if __name__ == '__main__':
+    v1,v2= create_json_chat_completion(
+        messages=[
+            {"role": "user", "content": "你好"},
+            {"role": "system", "content": "你是一个电商助手，响应数据始终保持json格式"}
+        ]
+    )
+    print(v1,v2)
