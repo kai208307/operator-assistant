@@ -12,3 +12,8 @@ wheels/
 .env.example
 .idea/
 api/.env
+
+.DS_Store
+api/.DS_Store
+api/app/.DS_Store
+api/app/api/.DS_Store
