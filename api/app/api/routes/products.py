@@ -75,6 +75,7 @@ from app.schemas import (
 from app.services.ad_experiment_stats import build_ad_experiment_dashboard
 from app.services.competitor_monitoring import next_check_time, run_competitor_monitor
 from app.services.generated_assets import sync_generated_assets_from_creative_plans
+from app.services.generation_jobs import enqueue_generation_job, dispatch_generation_job
 from app.services.inventory import InventoryAdjustmentError, adjust_inventory, create_inventory_item_for_sku
 from app.services.link_extraction import LinkExtractionError, fetch_competitor_profile
 from app.services.promotion_links import (
@@ -774,8 +775,31 @@ def generate_creative_plan_image(
     db: SessionDep,
     _current_user: Annotated[User, Depends(require_edit_permission)],
 ) -> GenerationJob:
-    raise HTTPException(status_code=501, detail="本阶段尚未接入，请完成后续大模型或 Agent 章节。")
+    # raise HTTPException(status_code=501, detail="本阶段尚未接入，请完成后续大模型或 Agent 章节。")
+    # 判断商品id是否存在
+    get_product_or_404(db=db, product_id=product_id)
+    # 判断创意方案是否存在
+    creative_plan = db.get(CreativePlan, creative_plan_id)
+    if creative_plan is None or creative_plan.product_id != product_id:
+        raise HTTPException(status_code=404, detail="Creative plan not found")
+    # 校验当前方案需要是图片方案
+    if creative_plan.type != CreativePlanType.MAIN_IMAGE:
+        raise HTTPException(status_code=404, detail="Creative plan is not a main image plan")
+    # 创建新任务，添加任务数据
+    job = enqueue_generation_job(
+        db=db,
+        product_id=product_id,
+        creative_plan_id=creative_plan_id,
+        kind=GenerationJobKind.MAIN_IMAGE_ASSET
+    )
+    db.commit()
+    db.refresh(job)
 
+    # 调用方法
+    ## inline模式 执行fastapi封装的后台任务
+    ## celery模式，发送任务消息到队列里面
+    dispatch_generation_job(job_id=job.id, background_task=background_tasks)
+    return job
 
 @router.post(
     "/{product_id}/creative-plans/{creative_plan_id}/videos/generate",
@@ -789,8 +813,26 @@ def generate_creative_plan_video(
     db: SessionDep,
     _current_user: Annotated[User, Depends(require_edit_permission)],
 ) -> GenerationJob:
-    raise HTTPException(status_code=501, detail="本阶段尚未接入，请完成后续大模型或 Agent 章节。")
+    # raise HTTPException(status_code=501, detail="本阶段尚未接入，请完成后续大模型或 Agent 章节。")
+    get_product_or_404(db, product_id)
+    creative_plan = db.get(CreativePlan, creative_plan_id)
+    if creative_plan is None or creative_plan.product_id != product_id:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Creative plan not found")
+    if creative_plan.type != CreativePlanType.VIDEO_SCRIPT:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail="Creative plan is not a video script"
+        )
 
+    job = enqueue_generation_job(
+        db,
+        product_id=product_id,
+        creative_plan_id=creative_plan_id,
+        kind=GenerationJobKind.VIDEO_ASSET,
+    )
+    db.commit()
+    db.refresh(job)
+    dispatch_generation_job(job.id, background_tasks)
+    return job
 
 @router.post(
     "/{product_id}/generation-jobs/{job_id}/retry",

@@ -6,7 +6,7 @@ from typing import Any
 import httpx
 
 from app.core.config import Settings, API_DIR
-from app.models import CreativePlan
+from app.models import CreativePlan, CreativePlanType
 from app.services.model_settings import get_runtime_settings
 from app.services.volcengine import parse_access_key_pair, signed_json_headers
 
@@ -143,13 +143,13 @@ def _download_generate_image(image_url):
 
 
 def generate_main_image_asset(creative_plan: CreativePlan, *, settings: Settings | None = None):
-    settings = Settings or get_runtime_settings()
+    settings = settings or get_runtime_settings()
     # 1. 校验大模型配置文件内的数据是否完整
     if not is_image_generation_configured(settings):
         raise ImageGenerationNotConfiguredError("配置文件数据不完整")
     # 校验当前类型是否为文生图，其他类型，比如文生视频是不走这个方法的
-    if not creative_plan.type != "main_image":
-        raise ImageGenerationError("档期不是主图方案")
+    if creative_plan.type != CreativePlanType.MAIN_IMAGE:
+        raise ImageGenerationError("当前方案不是主图方案")
     # 2. 组装生成图片的提示词
     prompt = _sanitize_image_prompt(_main_image_prompt(creative_plan))
     # 3. 调即梦AI图片模型生成图片，向即梦AI发起任务请求，即梦AI收到请求后，后台实现，返回当前任务id

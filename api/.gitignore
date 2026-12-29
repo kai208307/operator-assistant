@@ -17,3 +17,4 @@ api/.env
 api/.DS_Store
 api/app/.DS_Store
 api/app/api/.DS_Store
+uploads/
